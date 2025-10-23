@@ -1,0 +1,2 @@
+9TC3IGa2Tkp1S876
+mongodb+srv://sangam:9TC3IGa2Tkp1S876@cluster0.a833qjm.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0
