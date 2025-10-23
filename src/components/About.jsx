@@ -2,16 +2,23 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/all";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Mail, Lock, Loader } from "lucide-react";
+import toast from "react-hot-toast";
 
 import AnimatedTitle from "./AnimatedTitle";
+import { useAuthStore } from "../store/authStore";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const About = () => {
   const [formData, setFormData] = useState({
-    usn: "",
+    email: "",
     password: "",
   });
+
+  const navigate = useNavigate();
+  const { login, isLoading, error } = useAuthStore();
 
   useGSAP(() => {
     const clipAnimation = gsap.timeline({
@@ -50,10 +57,20 @@ const About = () => {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Login submitted:", formData);
-    // Add your login logic here
+    try {
+      await login(formData.email, formData.password);
+      toast.success("Login successful! Welcome back!");
+      navigate("/dashboard");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Login failed. Please try again.");
+    }
+  };
+
+  const handleForgotPassword = (e) => {
+    e.preventDefault();
+    navigate("/forgot-password");
   };
 
   return (
@@ -64,12 +81,12 @@ const About = () => {
         </p>
 
         <AnimatedTitle
-          title="l<b>o</b>gin the world's <br /> largest shared p<b>a</b>yment"
+          title="l<b>o</b>gin to the world's <br /> largest shared p<b>a</b>yment"
           containerClass="mt-5 !text-black text-center"
         />
 
         <div className="about-subtext">
-          <p>please, remember the email registered with your usn</p>
+          <p>please, remember the email registered with your account</p>
           <p className="text-gray-500">
             use LTE+ network for fast & seamless transactions...
           </p>
@@ -88,46 +105,68 @@ const About = () => {
           <div className="login-form-container absolute inset-0 flex items-center justify-center">
             <div className="login-card w-full max-w-md mx-4">
               <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="form-group">
+                <div className="form-group relative">
+                  <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/70 w-5 h-5" />
                   <input
-                    type="text"
-                    id="usn"
-                    name="usn"
-                    value={formData.usn}
+                    type="email"
+                    id="email"
+                    name="email"
+                    value={formData.email}
                     onChange={handleInputChange}
-                    className="w-full px-6 py-4 backdrop-blur-md bg-white/10 border border-white/30 rounded-xl text-white text-lg placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-white/50 focus:border-transparent transition-all shadow-lg"
-                    placeholder="USN"
+                    className="w-full pl-12 pr-6 py-4 backdrop-blur-md bg-white/10 border border-white/30 rounded-xl text-white text-lg placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-white/50 focus:border-transparent transition-all shadow-lg"
+                    placeholder="Email Address"
                     required
                   />
                 </div>
 
-                <div className="form-group">
+                <div className="form-group relative">
+                  <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/70 w-5 h-5" />
                   <input
                     type="password"
                     id="password"
                     name="password"
                     value={formData.password}
                     onChange={handleInputChange}
-                    className="w-full px-6 py-4 backdrop-blur-md bg-white/10 border border-white/30 rounded-xl text-white text-lg placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-white/50 focus:border-transparent transition-all shadow-lg"
+                    className="w-full pl-12 pr-6 py-4 backdrop-blur-md bg-white/10 border border-white/30 rounded-xl text-white text-lg placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-white/50 focus:border-transparent transition-all shadow-lg"
                     placeholder="Password"
                     required
                   />
                 </div>
 
+                {error && (
+                  <p className="text-red-300 font-semibold text-sm bg-red-500/20 backdrop-blur-sm px-4 py-2 rounded-lg">
+                    {error}
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  className="w-full py-4 px-6 bg-white text-black font-semibold rounded-xl hover:bg-white/90 transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-xl text-lg"
+                  disabled={isLoading}
+                  className="w-full py-4 px-6 bg-white text-black font-semibold rounded-xl hover:bg-white/90 transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-xl text-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
                 >
-                  Login
+                  {isLoading ? (
+                    <Loader className="w-6 h-6 animate-spin" />
+                  ) : (
+                    "Login"
+                  )}
                 </button>
 
-                <div className="text-center">
-                  <a 
-                    href="#" 
+                <div className="text-center space-y-2">
+                  <button
+                    onClick={handleForgotPassword}
                     className="text-sm text-white/90 hover:text-white transition-colors underline underline-offset-4"
                   >
                     Forgot Password?
-                  </a>
+                  </button>
+                  <p className="text-sm text-white/80">
+                    Don't have an account?{" "}
+                    <button
+                      onClick={() => navigate("/signup")}
+                      className="text-white font-semibold hover:underline"
+                    >
+                      Sign up
+                    </button>
+                  </p>
                 </div>
               </form>
             </div>
