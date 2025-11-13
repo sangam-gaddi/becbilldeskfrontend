@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
-import { User, Mail, Lock, Loader } from "lucide-react";
+import { User, Mail, Lock, Loader, IdCard } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import toast from "react-hot-toast";
@@ -12,6 +12,7 @@ import { useAuthStore } from "../store/authStore";
 const SignupPage = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [usn, setUsn] = useState("");
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
 
@@ -34,7 +35,7 @@ const SignupPage = () => {
     e.preventDefault();
 
     try {
-      await signup(email, password, name);
+      await signup(email, password, name, usn);
       toast.success("Account created successfully!");
       navigate("/verify-email");
     } catch (error) {
@@ -78,6 +79,15 @@ const SignupPage = () => {
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
+            />
+            <Input
+              icon={IdCard}
+              type="text"
+              placeholder="USN (e.g., 2BA23IS083)"
+              value={usn}
+              onChange={(e) => setUsn(e.target.value.toUpperCase())}
+              required
+              maxLength="10"
             />
             <Input
               icon={Mail}

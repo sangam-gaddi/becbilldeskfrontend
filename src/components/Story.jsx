@@ -1,126 +1,234 @@
 import gsap from "gsap";
-import { useRef } from "react";
+import { useRef, useState, useEffect } from "react";
+import { TiLocationArrow } from "react-icons/ti";
 
 import Button from "./Button";
 import AnimatedTitle from "./AnimatedTitle";
 
-const FloatingImage = () => {
-  const frameRef = useRef(null);
+// Generate notifications with specific BEC messages
+const generateNotifications = () => {
+  const notifications = [
+    {
+      id: 1,
+      text: "BEC 1YEAR COLLEGE FEE LINK OPENED",
+      status: "Active",
+      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toLocaleString('en-IN', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }),
+    },
+    {
+      id: 2,
+      text: "BEC 4YEAR COLLEGE FEE LINK CLOSED",
+      status: "Closed",
+      timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000).toLocaleString('en-IN', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }),
+    },
+    {
+      id: 3,
+      text: "HOSTEL, MESS LINK OPENED",
+      status: "Active",
+      timestamp: new Date(Date.now() - 1 * 60 * 60 * 1000).toLocaleString('en-IN', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }),
+    },
+    {
+      id: 4,
+      text: "SEE FEES LINK OPENED",
+      status: "Active",
+      timestamp: new Date(Date.now() - 3 * 60 * 60 * 1000).toLocaleString('en-IN', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }),
+    },
+    {
+      id: 5,
+      text: "ALL LINKS CLOSED",
+      status: "Closed",
+      timestamp: new Date(Date.now() - 12 * 60 * 60 * 1000).toLocaleString('en-IN', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }),
+    },
+    {
+      id: 6,
+      text: "BEC 2YEAR COLLEGE FEE LINK OPENED",
+      status: "Active",
+      timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000).toLocaleString('en-IN', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }),
+    },
+    {
+      id: 7,
+      text: "BEC 3YEAR COLLEGE FEE LINK OPENED",
+      status: "Active",
+      timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000).toLocaleString('en-IN', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }),
+    },
+    {
+      id: 8,
+      text: "DEVELOPMENT FEE LINK OPENED",
+      status: "Active",
+      timestamp: new Date(Date.now() - 7 * 60 * 60 * 1000).toLocaleString('en-IN', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }),
+    },
+    {
+      id: 9,
+      text: "EXAMINATION FEE LINK OPENED",
+      status: "Active",
+      timestamp: new Date(Date.now() - 8 * 60 * 60 * 1000).toLocaleString('en-IN', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }),
+    },
+  ];
+  
+  return notifications;
+};
 
-  const handleMouseMove = (e) => {
-    const { clientX, clientY } = e;
-    const element = frameRef.current;
+const NotificationScroll = () => {
+  const [notifications, setNotifications] = useState([]);
+  const scrollRef = useRef(null);
 
-    if (!element) return;
+  useEffect(() => {
+    setNotifications(generateNotifications());
+  }, []);
 
-    const rect = element.getBoundingClientRect();
-    const xPos = clientX - rect.left;
-    const yPos = clientY - rect.top;
+  useEffect(() => {
+    if (notifications.length === 0) return;
 
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-
-    const rotateX = ((yPos - centerY) / centerY) * -10;
-    const rotateY = ((xPos - centerX) / centerX) * 10;
-
-    gsap.to(element, {
-      duration: 0.3,
-      rotateX,
-      rotateY,
-      transformPerspective: 500,
-      ease: "power1.inOut",
+    const scrollAnimation = gsap.to(scrollRef.current, {
+      y: `-=${notifications.length * 120}`,
+      duration: notifications.length * 3,
+      ease: "none",
+      repeat: -1,
     });
+
+    return () => scrollAnimation.kill();
+  }, [notifications]);
+
+  const getStatusColor = (status) => {
+    return status === "Active" 
+      ? "bg-green-500/20 text-green-400 border-green-500/50" 
+      : "bg-red-500/20 text-red-400 border-red-500/50";
   };
 
-  const handleMouseLeave = () => {
-    const element = frameRef.current;
-
-    if (element) {
-      gsap.to(element, {
-        duration: 0.3,
-        rotateX: 0,
-        rotateY: 0,
-        ease: "power1.inOut",
-      });
-    }
+  const getDotColor = (status) => {
+    return status === "Active" ? "bg-green-400" : "bg-red-400";
   };
 
   return (
-    <div id="story" className="min-h-dvh w-screen bg-black text-blue-50">
-      <div className="flex size-full flex-col items-center py-10 pb-24">
-        <p className="font-general text-sm uppercase md:text-[10px]">
-          the multiversal ip world
-        </p>
-
-        <div className="relative size-full">
-          <AnimatedTitle
-            title="the st<b>o</b>ry of <br /> a hidden real<b>m</b>"
-            containerClass="mt-5 pointer-events-none mix-blend-difference relative z-10"
-          />
-
-          <div className="story-img-container">
-            <div className="story-img-mask">
-              <div className="story-img-content">
-                <img
-                  ref={frameRef}
-                  onMouseMove={handleMouseMove}
-                  onMouseLeave={handleMouseLeave}
-                  onMouseUp={handleMouseLeave}
-                  onMouseEnter={handleMouseLeave}
-                  src="/img/entrance.webp"
-                  alt="entrance.webp"
-                  className="object-contain"
-                />
+    <div className="relative h-[500px] overflow-hidden rounded-lg border-hsla bg-black/70 backdrop-blur-xl">
+      <div ref={scrollRef} className="space-y-5 p-6">
+        {[...notifications, ...notifications].map((notification, index) => (
+          <div
+            key={`${notification.id}-${index}`}
+            className="rounded-lg bg-violet-300/20 p-6 border-2 border-white/30 hover:bg-violet-300/30 transition-all backdrop-blur-sm"
+          >
+            {/* Main notification text - fully visible */}
+            <div className="flex items-center gap-4 mb-3">
+              <div className="flex-shrink-0">
+                <div className={`w-4 h-4 rounded-full ${getDotColor(notification.status)} animate-pulse shadow-lg`} />
+              </div>
+              <p className="font-general text-lg text-white font-bold uppercase tracking-wide flex-1">
+                {notification.text}
+              </p>
+              <TiLocationArrow className="text-white flex-shrink-0 w-6 h-6" />
+            </div>
+            
+            {/* Timestamp - bottom aligned */}
+            <div className="flex items-center justify-between pl-8">
+              <p className="font-circular-web text-sm text-white/80 font-medium">
+                {notification.timestamp}
+              </p>
+              <div className={`px-3 py-1 rounded-full border ${getStatusColor(notification.status)}`}>
+                <span className="font-general text-xs uppercase font-semibold">{notification.status}</span>
               </div>
             </div>
-
-            {/* for the rounded corner */}
-            <svg
-              className="invisible absolute size-0"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <defs>
-                <filter id="flt_tag">
-                  <feGaussianBlur
-                    in="SourceGraphic"
-                    stdDeviation="8"
-                    result="blur"
-                  />
-                  <feColorMatrix
-                    in="blur"
-                    mode="matrix"
-                    values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -9"
-                    result="flt_tag"
-                  />
-                  <feComposite
-                    in="SourceGraphic"
-                    in2="flt_tag"
-                    operator="atop"
-                  />
-                </filter>
-              </defs>
-            </svg>
           </div>
+        ))}
+      </div>
+      
+      {/* Gradient overlays for smooth fade */}
+      <div className="absolute top-0 left-0 right-0 h-20 bg-gradient-to-b from-black/70 to-transparent pointer-events-none" />
+      <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-black/70 to-transparent pointer-events-none" />
+    </div>
+  );
+};
+
+const Story = ({ onFeeStructureClick }) => {
+  return (
+    <div id="story" className="min-h-dvh w-screen bg-black text-blue-50 py-20">
+      <div className="container mx-auto px-6 md:px-10">
+        {/* Header */}
+        <div className="text-center mb-16">
+          <p className="font-general text-sm uppercase md:text-[10px] mb-5">
+            Live Payment Updates
+          </p>
+
+          <AnimatedTitle
+            title="ongo<b>i</b>ng <br /> notificati<b>o</b>ns"
+            containerClass="mb-8"
+          />
+
+          <p className="max-w-2xl mx-auto font-circular-web text-lg text-violet-50 opacity-70">
+            Stay updated with real-time fee payment notifications. Track deadlines, 
+            payment windows, and important announcements all in one place.
+          </p>
         </div>
 
-        <div className="-mt-80 flex w-full justify-center md:-mt-64 md:me-44 md:justify-end">
-          <div className="flex h-full w-fit flex-col items-center md:items-start">
-            <p className="mt-3 max-w-sm text-center font-circular-web text-violet-50 md:text-start">
-              Where realms converge, lies Zentry and the boundless pillar.
-              Discover its secrets and shape your fate amidst infinite
-              opportunities.
-            </p>
+        {/* Notification Center - Full Rectangle */}
+        <div className="max-w-5xl mx-auto mb-16">
+          <NotificationScroll />
+        </div>
 
-            <Button
-              id="realm-btn"
-              title="discover prologue"
-              containerClass="mt-5"
-            />
-          </div>
+        {/* Fee Structure Button */}
+        <div className="flex justify-center">
+          <Button
+            id="fee-structure-btn"
+            title="Fee Structures"
+            containerClass="bg-yellow-300"
+            onClick={onFeeStructureClick}
+          />
         </div>
       </div>
     </div>
   );
 };
 
-export default FloatingImage;
+export default Story;

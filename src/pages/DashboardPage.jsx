@@ -1,173 +1,219 @@
-import { motion } from "framer-motion";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CreditCard, LogOut, User, CheckCircle } from "lucide-react";
 import gsap from "gsap";
-import toast from "react-hot-toast";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { LogOut, ChevronRight } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 
 import { useAuthStore } from "../store/authStore";
+import FeeCard from "../components/FeeCard";
+import InvoiceModal from "../components/InvoiceModal";
+import UserInfo from "../components/UserInfo";
+import { generateMockUserData, generateFeeTypes } from "../utils/mockData";
+import AnimatedTitle from "../components/AnimatedTitle";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const DashboardPage = () => {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
+  
+  const [mockUserData, setMockUserData] = useState(null);
+  const [feeTypes, setFeeTypes] = useState([]);
+  const [selectedFees, setSelectedFees] = useState({});
+  const [showInvoice, setShowInvoice] = useState(false);
+  const [grandTotal, setGrandTotal] = useState(0);
+
+  const containerRef = useRef(null);
 
   useEffect(() => {
-    gsap.fromTo(
-      ".dashboard-card",
-      { opacity: 0, y: 30 },
-      { opacity: 1, y: 0, duration: 0.6, stagger: 0.1, ease: "power2.out" }
-    );
-  }, []);
+    const userData = generateMockUserData(user);
+    const fees = generateFeeTypes();
+    
+    setMockUserData(userData);
+    setFeeTypes(fees);
+  }, [user]);
+
+  useEffect(() => {
+    if (!mockUserData) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from(".dashboard-header", {
+        opacity: 0,
+        y: -50,
+        duration: 1,
+        ease: "power3.out",
+      });
+
+      gsap.from(".user-welcome", {
+        opacity: 0,
+        scale: 0.9,
+        duration: 1.2,
+        delay: 0.3,
+        ease: "back.out(1.7)",
+      });
+    }, containerRef);
+
+    return () => ctx.revert();
+  }, [mockUserData]);
+
+  useEffect(() => {
+    const total = Object.entries(selectedFees).reduce((sum, [key, selected]) => {
+      if (selected) {
+        const fee = feeTypes.find(f => f.id === key);
+        return sum + (fee?.total || 0);
+      }
+      return sum;
+    }, 0);
+
+    setGrandTotal(total);
+  }, [selectedFees, feeTypes]);
+
+  const handleFeeToggle = (feeId) => {
+    setSelectedFees(prev => ({
+      ...prev,
+      [feeId]: !prev[feeId]
+    }));
+  };
 
   const handleLogout = async () => {
-    try {
-      await logout();
-      toast.success("Logged out successfully!");
-      navigate("/login");
-    } catch (error) {
-      toast.error("Failed to logout");
+    await logout();
+    navigate("/");
+  };
+
+  const handleConfirm = () => {
+    if (Object.values(selectedFees).some(v => v)) {
+      setShowInvoice(true);
     }
   };
 
-  const handlePayment = () => {
-    navigate("/payment-methods");
-  };
+  const selectedCount = Object.values(selectedFees).filter(Boolean).length;
+
+  if (!mockUserData) {
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="three-body">
+          <div className="three-body__dot"></div>
+          <div className="three-body__dot"></div>
+          <div className="three-body__dot"></div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-green-900 to-emerald-900 py-12 px-4">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="dashboard-card bg-gray-800/50 backdrop-blur-xl rounded-3xl p-8 mb-8 border border-white/10 shadow-2xl"
+    <div 
+      ref={containerRef}
+      className="min-h-screen bg-black overflow-hidden"
+    >
+      {/* Logout Button */}
+      <div className="dashboard-header fixed top-6 right-6 z-50">
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-2 px-6 py-3 bg-violet-300 rounded-lg text-black font-general text-xs uppercase hover:bg-violet-400 transition-colors"
         >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <div className="w-16 h-16 bg-gradient-to-r from-green-400 to-emerald-500 rounded-full flex items-center justify-center">
-                <User className="w-8 h-8 text-white" />
-              </div>
-              <div>
-                <h1 className="text-3xl font-bold text-white">
-                  Welcome back, {user?.name || "User"}!
-                </h1>
-                <p className="text-gray-400 flex items-center mt-1">
-                  {user?.email}
-                  {user?.isVerified && (
-                    <CheckCircle className="w-4 h-4 text-green-400 ml-2" />
-                  )}
-                </p>
-              </div>
-            </div>
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={handleLogout}
-              className="flex items-center space-x-2 px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl transition-colors shadow-lg"
-            >
-              <LogOut className="w-5 h-5" />
-              <span>Logout</span>
-            </motion.button>
+          <span>Logout</span>
+          <LogOut className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Welcome Section */}
+      <div className="user-welcome relative pt-32 pb-16 px-6">
+        <div className="max-w-7xl mx-auto">
+          <p className="font-general text-sm uppercase text-blue-50 mb-5 text-center">
+            Welcome to Your Payment Portal
+          </p>
+          
+          <AnimatedTitle
+            title={`${mockUserData.name.split(' ')[0]}<b>'</b>s <br /> Dashb<b>o</b>ard`}
+            containerClass="mt-5 text-center"
+          />
+
+          <div className="mt-8 text-center">
+            <p className="font-circular-web text-lg text-blue-50">
+              USN: {mockUserData.usn}
+            </p>
+            <p className="font-circular-web text-sm text-violet-50 opacity-50 mt-2">
+              Manage your fee payments seamlessly
+            </p>
           </div>
-        </motion.div>
+        </div>
+      </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="dashboard-card bg-gradient-to-br from-green-500/20 to-emerald-500/20 backdrop-blur-xl rounded-2xl p-6 border border-green-500/30 shadow-xl"
-          >
-            <h3 className="text-gray-300 text-sm mb-2">Account Status</h3>
-            <p className="text-3xl font-bold text-white">
-              {user?.isVerified ? "Verified" : "Pending"}
-            </p>
-          </motion.div>
+      {/* User Info Section */}
+      <UserInfo userData={mockUserData} />
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="dashboard-card bg-gradient-to-br from-blue-500/20 to-cyan-500/20 backdrop-blur-xl rounded-2xl p-6 border border-blue-500/30 shadow-xl"
-          >
-            <h3 className="text-gray-300 text-sm mb-2">Total Transactions</h3>
-            <p className="text-3xl font-bold text-white">0</p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="dashboard-card bg-gradient-to-br from-purple-500/20 to-pink-500/20 backdrop-blur-xl rounded-2xl p-6 border border-purple-500/30 shadow-xl"
-          >
-            <h3 className="text-gray-300 text-sm mb-2">Member Since</h3>
-            <p className="text-3xl font-bold text-white">
-              {user?.createdAt
-                ? new Date(user.createdAt).toLocaleDateString()
-                : "Recently"}
-            </p>
-          </motion.div>
+      {/* Fee Selection Section */}
+      <div className="max-w-7xl mx-auto px-6 py-16">
+        <div className="mb-12">
+          <p className="font-general text-sm uppercase text-blue-50 mb-3">
+            Select Fee Types
+          </p>
+          <p className="max-w-md font-circular-web text-lg text-blue-50 opacity-50">
+            Choose the fees you want to pay. Click on cards to view detailed breakdown.
+          </p>
         </div>
 
-        {/* Payment Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="dashboard-card bg-gray-800/50 backdrop-blur-xl rounded-3xl p-8 border border-white/10 shadow-2xl"
-        >
-          <div className="text-center">
-            <CreditCard className="w-16 h-16 mx-auto mb-4 text-green-400" />
-            <h2 className="text-2xl font-bold text-white mb-2">
-              Ready to Make a Payment?
-            </h2>
-            <p className="text-gray-400 mb-6">
-              Access our secure payment gateway to complete your transactions
-            </p>
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={handlePayment}
-              className="px-8 py-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold rounded-xl shadow-lg hover:from-green-600 hover:to-emerald-700 transition-all duration-300"
-            >
-              Go to Payment Methods
-            </motion.button>
-          </div>
-        </motion.div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-7 mb-16">
+          {feeTypes.map((fee, index) => (
+            <FeeCard
+              key={fee.id}
+              fee={fee}
+              isSelected={selectedFees[fee.id]}
+              onToggle={() => handleFeeToggle(fee.id)}
+              index={index}
+            />
+          ))}
+        </div>
 
-        {/* Account Info */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-          className="dashboard-card bg-gray-800/50 backdrop-blur-xl rounded-3xl p-8 mt-8 border border-white/10 shadow-2xl"
-        >
-          <h2 className="text-2xl font-bold text-white mb-4">Account Details</h2>
-          <div className="space-y-4">
-            <div className="flex justify-between items-center py-3 border-b border-gray-700">
-              <span className="text-gray-400">Name</span>
-              <span className="text-white font-semibold">{user?.name}</span>
+        {/* Grand Total & Confirm */}
+        {selectedCount > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-40 w-full max-w-2xl px-6"
+          >
+            <div className="bg-violet-300 backdrop-blur-xl rounded-lg p-6 shadow-2xl">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <p className="font-general text-xs uppercase text-black/70 mb-1">
+                    {selectedCount} fee{selectedCount !== 1 ? 's' : ''} selected
+                  </p>
+                  <p className="font-circular-web text-sm text-black/50">
+                    Total Amount Payable
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-zentry text-5xl font-black text-black">
+                    ₹{grandTotal.toLocaleString('en-IN')}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={handleConfirm}
+                className="w-full py-4 bg-black text-white font-general text-xs uppercase rounded-lg hover:bg-black/80 transition-colors flex items-center justify-center gap-2"
+              >
+                <span>Confirm Selection</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
-            <div className="flex justify-between items-center py-3 border-b border-gray-700">
-              <span className="text-gray-400">Email</span>
-              <span className="text-white font-semibold">{user?.email}</span>
-            </div>
-            <div className="flex justify-between items-center py-3 border-b border-gray-700">
-              <span className="text-gray-400">Account Type</span>
-              <span className="text-white font-semibold">Standard</span>
-            </div>
-            <div className="flex justify-between items-center py-3">
-              <span className="text-gray-400">Last Login</span>
-              <span className="text-white font-semibold">
-                {user?.lastLogin
-                  ? new Date(user.lastLogin).toLocaleString()
-                  : "Just now"}
-              </span>
-            </div>
-          </div>
-        </motion.div>
+          </motion.div>
+        )}
       </div>
+
+      {/* Invoice Modal */}
+      <AnimatePresence>
+        {showInvoice && (
+          <InvoiceModal
+            selectedFees={feeTypes.filter(f => selectedFees[f.id])}
+            grandTotal={grandTotal}
+            userData={mockUserData}
+            onClose={() => setShowInvoice(false)}
+            onProceed={() => navigate("/payment-methods")}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };

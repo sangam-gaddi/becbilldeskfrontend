@@ -1,39 +1,28 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
-import { useAuthStore } from "./store/authStore";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
-// Your existing components (all in src/components/)
-import About from "./components/About";
-import Hero from "./components/Hero";
-import NavBar from "./components/Navbar";
-import Features from "./components/Features";
-import Story from "./components/Story";
-import Contact from "./components/Contact";
-import Footer from "./components/Footer";
-
-// Auth components (also in src/components/)
 import SignUpPage from "./pages/SignUpPage";
 import LoginPage from "./pages/LoginPage";
 import EmailVerificationPage from "./pages/EmailVerificationPage";
 import DashboardPage from "./pages/DashboardPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
-import LoadingSpinner from "./components/LoadingSpinner";
+import HomePage from "./pages/HomePage";
+import PaymentMethodsPage from "./pages/PaymentMethodsPage";
+import DownloadReceiptPage from "./pages/DownloadReceiptPage";
 
-// Your main website component
-const MainWebsite = () => {
-  return (
-    <main className="relative min-h-screen w-screen overflow-x-hidden">
-      <NavBar />
-      <Hero />
-      <About />
-      <Features />
-      <Story />
-      <Contact />
-      <Footer />
-    </main>
-  );
+import { useAuthStore } from "./store/authStore";
+
+// Redirect authenticated users to the dashboard
+const RedirectAuthenticatedUser = ({ children }) => {
+  const { isAuthenticated, user } = useAuthStore();
+
+  if (isAuthenticated && user?.isVerified) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
 };
 
 // Protect routes that require authentication
@@ -41,22 +30,11 @@ const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, user } = useAuthStore();
 
   if (!isAuthenticated) {
-    return <Navigate to='/login' replace />;
+    return <Navigate to="/login" replace />;
   }
 
   if (!user?.isVerified) {
-    return <Navigate to='/verify-email' replace />;
-  }
-
-  return children;
-};
-
-// Redirect authenticated users to the dashboard
-const RedirectAuthenticatedUser = ({ children }) => {
-  const { isAuthenticated, user } = useAuthStore();
-
-  if (isAuthenticated && user?.isVerified) {
-    return <Navigate to='/dashboard' replace />;
+    return <Navigate to="/verify-email" replace />;
   }
 
   return children;
@@ -64,22 +42,30 @@ const RedirectAuthenticatedUser = ({ children }) => {
 
 function App() {
   const { isCheckingAuth, checkAuth } = useAuthStore();
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
   useEffect(() => {
-    checkAuth();
+    const initAuth = async () => {
+      await checkAuth();
+      setIsInitialLoad(false);
+    };
+    initAuth();
   }, [checkAuth]);
 
-  if (isCheckingAuth) return <LoadingSpinner />;
+  // Show nothing during initial auth check (Hero has its own loader)
+  if (isCheckingAuth && isInitialLoad) {
+    return null;
+  }
 
   return (
     <>
       <Routes>
-        {/* Main website route - accessible to everyone */}
-        <Route path='/' element={<MainWebsite />} />
-        
-        {/* Auth routes */}
+        {/* Home Page */}
+        <Route path="/" element={<HomePage />} />
+
+        {/* Auth Pages */}
         <Route
-          path='/signup'
+          path="/signup"
           element={
             <RedirectAuthenticatedUser>
               <SignUpPage />
@@ -87,16 +73,16 @@ function App() {
           }
         />
         <Route
-          path='/login'
+          path="/login"
           element={
             <RedirectAuthenticatedUser>
               <LoginPage />
             </RedirectAuthenticatedUser>
           }
         />
-        <Route path='/verify-email' element={<EmailVerificationPage />} />
+        <Route path="/verify-email" element={<EmailVerificationPage />} />
         <Route
-          path='/forgot-password'
+          path="/forgot-password"
           element={
             <RedirectAuthenticatedUser>
               <ForgotPasswordPage />
@@ -104,27 +90,44 @@ function App() {
           }
         />
         <Route
-          path='/reset-password/:token'
+          path="/reset-password/:token"
           element={
             <RedirectAuthenticatedUser>
               <ResetPasswordPage />
             </RedirectAuthenticatedUser>
           }
         />
-        
-        {/* Protected dashboard route */}
+
+        {/* Protected Routes */}
         <Route
-          path='/dashboard'
+          path="/dashboard"
           element={
             <ProtectedRoute>
               <DashboardPage />
             </ProtectedRoute>
           }
         />
-        
-        {/* Catch all - redirect to home */}
-        <Route path='*' element={<Navigate to='/' replace />} />
+        <Route
+          path="/payment-methods"
+          element={
+            <ProtectedRoute>
+              <PaymentMethodsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/download-receipt"
+          element={
+            <ProtectedRoute>
+              <DownloadReceiptPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Catch all */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+
       <Toaster />
     </>
   );

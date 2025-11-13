@@ -1,99 +1,180 @@
 import { motion } from "framer-motion";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Download, CheckCircle, ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft, Download, CheckCircle, Calendar, User, Hash, Building } from "lucide-react";
 import gsap from "gsap";
-
 import { useAuthStore } from "../store/authStore";
 
 const DownloadReceiptPage = () => {
-  const navigate = useNavigate();
   const { user } = useAuthStore();
+  const navigate = useNavigate();
+  const receiptRef = useRef(null);
 
   useEffect(() => {
+    // Entrance animation
     gsap.fromTo(
-      ".receipt-card",
-      { opacity: 0, scale: 0.9 },
-      { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(1.7)" }
+      ".receipt-container",
+      { opacity: 0, y: 50, scale: 0.9 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.8, ease: "back.out(1.7)" }
     );
+
+    // Stagger receipt items
+    gsap.from(".receipt-item", {
+      x: -30,
+      opacity: 0,
+      duration: 0.5,
+      stagger: 0.1,
+      delay: 0.5,
+      ease: "power3.out",
+    });
   }, []);
 
   const handleDownload = () => {
-    // Placeholder for download functionality
-    alert("Receipt download feature coming soon!");
+    // Placeholder for actual PDF generation
+    gsap.to(".download-btn", {
+      scale: 0.95,
+      duration: 0.1,
+      yoyo: true,
+      repeat: 1,
+      onComplete: () => {
+        alert("Receipt download feature will be implemented with PDF generation!");
+      }
+    });
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
+  const transactionId = `TXN${Date.now().toString().slice(-10)}`;
+  const transactionDate = new Date().toLocaleString('en-IN', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-green-900 to-emerald-900 py-12 px-4">
-      <div className="max-w-3xl mx-auto">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-8"
+      <div className="max-w-4xl mx-auto">
+        {/* Back button */}
+        <motion.button
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          onClick={() => navigate("/dashboard")}
+          className="flex items-center gap-2 text-emerald-300 hover:text-emerald-200 mb-8 transition-colors"
         >
-          <button
-            onClick={() => navigate("/payment-methods")}
-            className="flex items-center space-x-2 text-green-400 hover:text-green-300 mb-4 transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            <span>Back to Payment Methods</span>
-          </button>
-        </motion.div>
+          <ArrowLeft className="w-5 h-5" />
+          <span className="font-medium">Back to Dashboard</span>
+        </motion.button>
 
-        {/* Success Badge */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-8"
-        >
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: "spring", stiffness: 500, damping: 30, delay: 0.2 }}
-            className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4"
-          >
-            <CheckCircle className="w-12 h-12 text-white" />
-          </motion.div>
-          <h1 className="text-3xl font-bold text-white mb-2">Payment Successful!</h1>
-          <p className="text-gray-400">Your transaction has been completed</p>
-        </motion.div>
-
-        {/* Receipt Card */}
-        <motion.div
-          className="receipt-card bg-white rounded-3xl shadow-2xl overflow-hidden"
-        >
-          {/* Receipt Header */}
-          <div className="bg-gradient-to-r from-green-500 to-emerald-600 p-8 text-white">
-            <div className="text-center">
-              <h2 className="text-3xl font-bold mb-2">BecBillDESK</h2>
-              <p className="text-green-100">Payment Receipt</p>
-            </div>
+        {/* Receipt */}
+        <div className="receipt-container bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden border border-white/20">
+          {/* Success Header */}
+          <div className="bg-gradient-to-r from-green-500 to-emerald-600 p-8 text-center">
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ delay: 0.3, type: "spring", stiffness: 500 }}
+            >
+              <CheckCircle className="w-20 h-20 text-white mx-auto mb-4" strokeWidth={2.5} />
+            </motion.div>
+            <h1 className="text-4xl font-black text-white mb-2">Payment Successful!</h1>
+            <p className="text-green-100 text-lg">Your transaction has been completed</p>
           </div>
 
-          {/* Receipt Body */}
-          <div className="p-8 space-y-6">
-            <div className="border-b border-gray-200 pb-6">
-              <div className="flex justify-between items-center mb-4">
-                <span className="text-gray-600">Transaction ID</span>
-                <span className="font-mono text-gray-900 font-semibold">
-                  TXN{Math.random().toString(36).substr(2, 9).toUpperCase()}
-                </span>
+          {/* Receipt Content */}
+          <div ref={receiptRef} className="p-8">
+            {/* Transaction Info */}
+            <div className="mb-8 pb-8 border-b-2 border-dashed border-gray-300">
+              <h2 className="text-2xl font-bold text-gray-800 mb-6">Transaction Details</h2>
+              <div className="grid grid-cols-2 gap-6">
+                <div className="receipt-item flex items-start gap-3">
+                  <Hash className="w-5 h-5 text-green-600 mt-1" />
+                  <div>
+                    <p className="text-gray-500 text-sm mb-1">Transaction ID</p>
+                    <p className="text-gray-900 font-bold">{transactionId}</p>
+                  </div>
+                </div>
+                <div className="receipt-item flex items-start gap-3">
+                  <Calendar className="w-5 h-5 text-green-600 mt-1" />
+                  <div>
+                    <p className="text-gray-500 text-sm mb-1">Date & Time</p>
+                    <p className="text-gray-900 font-bold">{transactionDate}</p>
+                  </div>
+                </div>
+                <div className="receipt-item flex items-start gap-3">
+                  <User className="w-5 h-5 text-green-600 mt-1" />
+                  <div>
+                    <p className="text-gray-500 text-sm mb-1">Student Name</p>
+                    <p className="text-gray-900 font-bold">{user?.name}</p>
+                  </div>
+                </div>
+                <div className="receipt-item flex items-start gap-3">
+                  <Building className="w-5 h-5 text-green-600 mt-1" />
+                  <div>
+                    <p className="text-gray-500 text-sm mb-1">USN</p>
+                    <p className="text-gray-900 font-bold">{user?.usn}</p>
+                  </div>
+                </div>
               </div>
-              <div className="flex justify-between items-center mb-4">
-                <span className="text-gray-600">Date & Time</span>
-                <span className="text-gray-900 font-semibold">
-                  {new Date().toLocaleString()}
-                </span>
+            </div>
+
+            {/* Payment Summary */}
+            <div className="mb-8">
+              <h2 className="text-2xl font-bold text-gray-800 mb-6">Payment Summary</h2>
+              <div className="space-y-4">
+                <div className="receipt-item flex justify-between items-center p-4 bg-gray-50 rounded-xl">
+                  <span className="text-gray-700 font-medium">College Fees</span>
+                  <span className="text-gray-900 font-bold">₹110,000</span>
+                </div>
+                <div className="receipt-item flex justify-between items-center p-4 bg-gray-50 rounded-xl">
+                  <span className="text-gray-700 font-medium">Development Fees</span>
+                  <span className="text-gray-900 font-bold">₹20,000</span>
+                </div>
+                <div className="receipt-item flex justify-between items-center p-4 bg-gray-50 rounded-xl">
+                  <span className="text-gray-700 font-medium">Examination Fees</span>
+                  <span className="text-gray-900 font-bold">₹4,200</span>
+                </div>
+                <div className="receipt-item flex justify-between items-center p-4 bg-gray-50 rounded-xl">
+                  <span className="text-gray-700 font-medium">Hostel Fees</span>
+                  <span className="text-gray-900 font-bold">₹59,000</span>
+                </div>
               </div>
-              <div className="flex justify-between items-center mb-4">
-                <span className="text-gray-600">Payment Method</span>
-                <span className="text-gray-900 font-semibold">UPI Payment</span>
-              </div>
+            </div>
+
+            {/* Grand Total */}
+            <div className="receipt-item bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl p-6 mb-8">
               <div className="flex justify-between items-center">
-                <span className="text-gray-600">Status</span>
-                <span className="text-green-600 font-semibold flex items
+                <span className="text-white text-2xl font-bold">Total Amount Paid</span>
+                <span className="text-white text-4xl font-black">₹193,200</span>
+              </div>
+            </div>
+
+            {/* Download Button */}
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={handleDownload}
+              className="download-btn w-full py-5 px-8 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold text-xl rounded-2xl shadow-lg hover:from-green-600 hover:to-emerald-700 transition-all duration-300 flex items-center justify-center gap-3"
+            >
+              <Download className="w-6 h-6" />
+              <span>Download Receipt (PDF)</span>
+            </motion.button>
+
+            {/* Footer Note */}
+            <p className="text-center text-gray-500 text-sm mt-6">
+              This is a computer-generated receipt. No signature required.
+            </p>
+          </div>
+
+          {/* BecBillDESK Footer */}
+          <div className="bg-gray-100 px-8 py-6 text-center border-t border-gray-200">
+            <p className="text-gray-700 font-semibold text-lg mb-1">BecBillDESK</p>
+            <p className="text-gray-500 text-sm">Bangalore Engineering College</p>
+            <p className="text-gray-400 text-xs mt-2">For queries, contact: support@becbilldesk.edu.in</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default DownloadReceiptPage;

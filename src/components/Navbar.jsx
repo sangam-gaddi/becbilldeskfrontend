@@ -3,35 +3,36 @@ import gsap from "gsap";
 import { useWindowScroll } from "react-use";
 import { useEffect, useRef, useState } from "react";
 import { TiLocationArrow } from "react-icons/ti";
-import { Link } from "react-router-dom";
-import { useAuthStore } from "../store/authStore";
+import { useNavigate, useLocation } from "react-router-dom";
+
 import Button from "./Button";
 
-const navItems = ["NOTIFICATIONS", "PAYMENT-METHEDOS", "FEE-STRUCTURE", "LOGIN", "Contact"];
+const navItems = [
+  { name: "Payment Methods", id: "features" },
+  { name: "Fee Structure", id: "fee-structure" },
+  { name: "Forgot Password", id: "forgot-password" },
+  { name: "Login", id: "about" },
+  { name: "Contact", id: "contact" },
+];
 
-const NavBar = () => {
-  // ✅ Move this inside the component
-  const { isAuthenticated } = useAuthStore();
-
-  // State for toggling audio and visual indicator
+const Navbar = ({ onFeeStructureClick }) => {
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const [isIndicatorActive, setIsIndicatorActive] = useState(false);
 
-  // Refs for audio and navigation container
   const audioElementRef = useRef(null);
   const navContainerRef = useRef(null);
 
   const { y: currentScrollY } = useWindowScroll();
-  const [isNavVisible, setIsNavVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
 
-  // Toggle audio and visual indicator
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const toggleAudioIndicator = () => {
     setIsAudioPlaying((prev) => !prev);
     setIsIndicatorActive((prev) => !prev);
   };
 
-  // Manage audio playback
   useEffect(() => {
     if (isAudioPlaying) {
       audioElementRef.current.play();
@@ -40,30 +41,29 @@ const NavBar = () => {
     }
   }, [isAudioPlaying]);
 
-  // Navbar show/hide on scroll
   useEffect(() => {
     if (currentScrollY === 0) {
-      setIsNavVisible(true);
       navContainerRef.current.classList.remove("floating-nav");
-    } else if (currentScrollY > lastScrollY) {
-      setIsNavVisible(false);
-      navContainerRef.current.classList.add("floating-nav");
-    } else if (currentScrollY < lastScrollY) {
-      setIsNavVisible(true);
+    } else {
       navContainerRef.current.classList.add("floating-nav");
     }
-
     setLastScrollY(currentScrollY);
   }, [currentScrollY, lastScrollY]);
 
-  // Smooth animation with GSAP
-  useEffect(() => {
-    gsap.to(navContainerRef.current, {
-      y: isNavVisible ? 0 : -100,
-      opacity: isNavVisible ? 1 : 0,
-      duration: 0.2,
-    });
-  }, [isNavVisible]);
+  const handleNavClick = (item) => {
+    if (item.name === "Fee Structure") {
+      onFeeStructureClick();
+    } else if (item.name === "Forgot Password") {
+      navigate("/forgot-password");
+    } else if (item.id) {
+      const element = document.getElementById(item.id);
+      if (element) {
+        element.scrollIntoView({ behavior: "smooth" });
+      }
+    }
+  };
+
+  const isHomePage = location.pathname === "/";
 
   return (
     <div
@@ -72,46 +72,53 @@ const NavBar = () => {
     >
       <header className="absolute top-1/2 w-full -translate-y-1/2">
         <nav className="flex size-full items-center justify-between p-4">
-          {/* Logo and Conditional Button */}
+          {/* Notification Button (only on homepage) */}
           <div className="flex items-center gap-7">
-            <img src="/img/logo.png" alt="logo" className="w-10" />
-
-            {/* ✅ Replace Button with conditional Link */}
-            {!isAuthenticated ? (
-              <Link
-                to="/signup"
-                className="bg-blue-50 md:flex hidden items-center justify-center gap-1 px-4 py-2 rounded-lg hover:bg-blue-100 transition"
-              >
-                Sign Up <TiLocationArrow />
-              </Link>
-            ) : (
-              <Link
-                to="/"
-                className="bg-blue-50 md:flex hidden items-center justify-center gap-1 px-4 py-2 rounded-lg hover:bg-blue-100 transition"
-              >
-                Dashboard <TiLocationArrow />
-              </Link>
+            {isHomePage && (
+              <Button
+                id="notification-button"
+                title="Notifications"
+                rightIcon={<TiLocationArrow />}
+                containerClass="bg-blue-50 md:flex hidden items-center justify-center gap-1"
+                onClick={() => {
+                  const storySection = document.getElementById('story');
+                  if (storySection) {
+                    storySection.scrollIntoView({ behavior: 'smooth' });
+                  }
+                }}
+              />
             )}
           </div>
 
-          {/* Navigation Links and Audio Button */}
-          <div className="flex h-full items-center">
-            <div className="hidden md:block">
-              {navItems.map((item, index) => (
-                <a
-                  key={index}
-                  href={`#${item.toLowerCase()}`}
-                  className="nav-hover-btn"
-                >
-                  {item}
-                </a>
-              ))}
-            </div>
+          {/* Navigation Links and Buttons */}
+          <div className="flex h-full items-center gap-7">
+            {isHomePage && (
+              <div className="hidden md:flex items-center">
+                {navItems.map((item, index) => (
+                  <button
+                    key={index}
+                    onClick={() => handleNavClick(item)}
+                    className="nav-hover-btn"
+                  >
+                    {item.name}
+                  </button>
+                ))}
+              </div>
+            )}
 
-            {/* Audio Indicator Button */}
+            {isHomePage && (
+              <button
+                onClick={() => navigate("/signup")}
+                className="hidden md:flex items-center justify-center gap-1 bg-yellow-300 px-4 py-2 rounded-lg text-black font-general text-xs uppercase hover:bg-yellow-400 transition-colors"
+              >
+                <span>Sign Up</span>
+                <TiLocationArrow />
+              </button>
+            )}
+
             <button
               onClick={toggleAudioIndicator}
-              className="ml-10 flex items-center space-x-0.5"
+              className="flex items-center space-x-0.5"
             >
               <audio
                 ref={audioElementRef}
@@ -138,4 +145,4 @@ const NavBar = () => {
   );
 };
 
-export default NavBar;
+export default Navbar;

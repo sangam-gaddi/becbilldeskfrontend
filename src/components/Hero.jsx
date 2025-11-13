@@ -31,8 +31,14 @@ const Hero = () => {
 
   const handleMiniVdClick = () => {
     setHasClicked(true);
-
     setCurrentIndex((prevIndex) => (prevIndex % totalVideos) + 1);
+  };
+
+  const handleNotificationClick = () => {
+    const storySection = document.getElementById('story');
+    if (storySection) {
+      storySection.scrollIntoView({ behavior: 'smooth' });
+    }
   };
 
   useGSAP(
@@ -86,7 +92,6 @@ const Hero = () => {
     <div className="relative h-dvh w-screen overflow-x-hidden">
       {loading && (
         <div className="flex-center absolute z-[100] h-dvh w-screen overflow-hidden bg-violet-50">
-          {/* https://uiverse.io/G4b413l/tidy-walrus-92 */}
           <div className="three-body">
             <div className="three-body__dot"></div>
             <div className="three-body__dot"></div>
@@ -141,31 +146,32 @@ const Hero = () => {
         </div>
 
         <h1 className="special-font hero-heading absolute bottom-5 right-5 z-40 text-blue-75">
-           FEE    P<b>A</b>YMENTS
+          PAYME<b>N</b>TS
         </h1>
 
         <div className="absolute left-0 top-0 z-40 size-full">
           <div className="mt-24 px-5 sm:px-10">
             <h1 className="special-font hero-heading text-blue-100">
-              redefi<b>ni</b>ng
+              redefi<b>n</b>e
             </h1>
 
             <p className="mb-5 max-w-64 font-robert-regular text-blue-100">
-              BECBILLDESK, <br /> Unleash the PAYMENT SYSYTEM
+              Login to BEC-BillDesk <br /> Streamline Your Payments
             </p>
 
             <Button
-              id="watch-trailer"
-              title="Watch trailer"
+              id="notification-button"
+              title="Go for Notifications"
               leftIcon={<TiLocationArrow />}
               containerClass="bg-yellow-300 flex-center gap-1"
+              onClick={handleNotificationClick}
             />
           </div>
         </div>
       </div>
 
       <h1 className="special-font hero-heading absolute bottom-5 right-5 text-black">
-        FEE    P<b>A</b>YMENTS
+        PAYME<b>N</b>TS
       </h1>
     </div>
   );

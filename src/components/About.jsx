@@ -3,7 +3,7 @@ import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/all";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Mail, Lock, Loader } from "lucide-react";
+import { IdCard, Lock, Loader } from "lucide-react";
 import toast from "react-hot-toast";
 
 import AnimatedTitle from "./AnimatedTitle";
@@ -13,7 +13,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 const About = () => {
   const [formData, setFormData] = useState({
-    email: "",
+    usn: "",
     password: "",
   });
 
@@ -38,7 +38,6 @@ const About = () => {
       borderRadius: 0,
     });
 
-    // Animate the login form to fade out as the image zooms
     clipAnimation.to(
       ".login-form-container",
       {
@@ -46,7 +45,7 @@ const About = () => {
         scale: 0.8,
         duration: 0.5,
       },
-      0 // Start at the same time as the zoom animation
+      0
     );
   });
 
@@ -60,7 +59,7 @@ const About = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await login(formData.email, formData.password);
+      await login(formData.usn, formData.password);
       toast.success("Login successful! Welcome back!");
       navigate("/dashboard");
     } catch (error) {
@@ -86,7 +85,7 @@ const About = () => {
         />
 
         <div className="about-subtext">
-          <p>please, remember the email registered with your account</p>
+          <p>please, remember your USN registered with your account</p>
           <p className="text-gray-500">
             use LTE+ network for fast & seamless transactions...
           </p>
@@ -106,15 +105,19 @@ const About = () => {
             <div className="login-card w-full max-w-md mx-4">
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="form-group relative">
-                  <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/70 w-5 h-5" />
+                  <IdCard className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/70 w-5 h-5" />
                   <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    className="w-full pl-12 pr-6 py-4 backdrop-blur-md bg-white/10 border border-white/30 rounded-xl text-white text-lg placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-white/50 focus:border-transparent transition-all shadow-lg"
-                    placeholder="Email Address"
+                    type="text"
+                    id="usn"
+                    name="usn"
+                    value={formData.usn}
+                    onChange={(e) => {
+                      const newValue = e.target.value.toUpperCase();
+                      setFormData({ ...formData, usn: newValue });
+                    }}
+                    maxLength="10"
+                    className="w-full pl-12 pr-6 py-4 backdrop-blur-md bg-white/10 border border-white/30 rounded-xl text-white text-lg placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-white/50 focus:border-transparent transition-all shadow-lg uppercase"
+                    placeholder="USN (e.g., 2BA23IS083)"
                     required
                   />
                 </div>

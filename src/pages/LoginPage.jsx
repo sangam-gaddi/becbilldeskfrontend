@@ -1,8 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Mail, Lock, Loader } from "lucide-react";
+import { IdCard, Lock, Loader } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { useEffect } from "react";
 import gsap from "gsap";
 import toast from "react-hot-toast";
 
@@ -10,14 +9,13 @@ import Input from "../components/Input";
 import { useAuthStore } from "../store/authStore";
 
 const LoginPage = () => {
-  const [email, setEmail] = useState("");
+  const [usn, setUsn] = useState("");
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
 
   const { login, isLoading, error, isAuthenticated } = useAuthStore();
 
   useEffect(() => {
-    // GSAP animation for background blur effect
     gsap.to(".blurred-background", {
       opacity: 1,
       duration: 0.5,
@@ -39,7 +37,7 @@ const LoginPage = () => {
   const handleLogin = async (e) => {
     e.preventDefault();
     try {
-      await login(email, password);
+      await login(usn, password);
       toast.success("Welcome back!");
     } catch (error) {
       toast.error(error.response?.data?.message || "Login failed");
@@ -72,17 +70,18 @@ const LoginPage = () => {
             Welcome Back
           </h2>
           <p className="text-gray-400 text-center mb-8">
-            Login to access your dashboard
+            Login with your USN
           </p>
 
           <form onSubmit={handleLogin}>
             <Input
-              icon={Mail}
-              type="email"
-              placeholder="Email Address"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              icon={IdCard}
+              type="text"
+              placeholder="USN (e.g., 2BA23IS083)"
+              value={usn}
+              onChange={(e) => setUsn(e.target.value.toUpperCase())}
               required
+              maxLength="10"
             />
 
             <Input
